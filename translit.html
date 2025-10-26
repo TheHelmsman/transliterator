@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Russian-English Keyboard Transliterator</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        
+        .input-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #555;
+        }
+        
+        textarea {
+            width: 100%;
+            height: 120px;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            resize: vertical;
+            box-sizing: border-box;
+        }
+        
+        textarea:focus {
+            border-color: #4CAF50;
+            outline: none;
+        }
+        
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 10px;
+            transition: background-color 0.3s;
+        }
+        
+        button:hover {
+            background-color: #45a049;
+        }
+        
+        .result-section {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px solid #eee;
+        }
+        
+        .result-textarea {
+            background-color: #f9f9f9;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Russian-English Keyboard Transliterator</h1>
+        
+        <!-- Russian to English Section -->
+        <div class="input-group">
+            <label for="russianText">Russian Text (йцукен layout):</label>
+            <textarea id="russianText" placeholder="Введите текст на русской раскладке..."></textarea>
+            <button onclick="convertToEnglish()">To English</button>
+        </div>
+        
+        <!-- English to Russian Section -->
+        <div class="input-group">
+            <label for="englishText">English Text (qwerty layout):</label>
+            <textarea id="englishText" placeholder="Enter text in English layout..."></textarea>
+            <button onclick="convertToRussian()">To Russian</button>
+        </div>
+        
+        <!-- Result Section -->
+        <div class="result-section">
+            <label for="resultText">Result:</label>
+            <textarea id="resultText" class="result-textarea" readonly placeholder="Converted text will appear here..."></textarea>
+        </div>
+    </div>
+
+    <script>
+        // Russian to English mapping (йцукен to qwerty)
+        const russianToEnglishMap = {
+            'й': 'q', 'ц': 'w', 'у': 'e', 'к': 'r', 'е': 't', 'н': 'y', 'г': 'u', 'ш': 'i', 'щ': 'o', 'з': 'p',
+            'х': '[', 'ъ': ']', 'ф': 'a', 'ы': 's', 'в': 'd', 'а': 'f', 'п': 'g', 'р': 'h', 'о': 'j', 'л': 'k',
+            'д': 'l', 'ж': ';', 'э': "'", 'я': 'z', 'ч': 'x', 'с': 'c', 'м': 'v', 'и': 'b', 'т': 'n', 'ь': 'm',
+            'б': ',', 'ю': '.', 'ё': '`',
+            'Й': 'Q', 'Ц': 'W', 'У': 'E', 'К': 'R', 'Е': 'T', 'Н': 'Y', 'Г': 'U', 'Ш': 'I', 'Щ': 'O', 'З': 'P',
+            'Х': '{', 'Ъ': '}', 'Ф': 'A', 'Ы': 'S', 'В': 'D', 'А': 'F', 'П': 'G', 'Р': 'H', 'О': 'J', 'Л': 'K',
+            'Д': 'L', 'Ж': ':', 'Э': '"', 'Я': 'Z', 'Ч': 'X', 'С': 'C', 'М': 'V', 'И': 'B', 'Т': 'N', 'Ь': 'M',
+            'Б': '<', 'Ю': '>', 'Ё': '~'
+        };
+
+        // English to Russian mapping (qwerty to йцукен) - reverse of the above
+        const englishToRussianMap = {
+            'q': 'й', 'w': 'ц', 'e': 'у', 'r': 'к', 't': 'е', 'y': 'н', 'u': 'г', 'i': 'ш', 'o': 'щ', 'p': 'з',
+            '[': 'х', ']': 'ъ', 'a': 'ф', 's': 'ы', 'd': 'в', 'f': 'а', 'g': 'п', 'h': 'р', 'j': 'о', 'k': 'л',
+            'l': 'д', ';': 'ж', "'": 'э', 'z': 'я', 'x': 'ч', 'c': 'с', 'v': 'м', 'b': 'и', 'n': 'т', 'm': 'ь',
+            ',': 'б', '.': 'ю', '`': 'ё',
+            'Q': 'Й', 'W': 'Ц', 'E': 'У', 'R': 'К', 'T': 'Е', 'Y': 'Н', 'U': 'Г', 'I': 'Ш', 'O': 'Щ', 'P': 'З',
+            '{': 'Х', '}': 'Ъ', 'A': 'Ф', 'S': 'Ы', 'D': 'В', 'F': 'А', 'G': 'П', 'H': 'Р', 'J': 'О', 'K': 'Л',
+            'L': 'Д', ':': 'Ж', '"': 'Э', 'Z': 'Я', 'X': 'Ч', 'C': 'С', 'V': 'М', 'B': 'И', 'N': 'Т', 'M': 'Ь',
+            '<': 'Б', '>': 'Ю', '~': 'Ё'
+        };
+
+        function convertToEnglish() {
+            const russianText = document.getElementById('russianText').value;
+            let result = '';
+            
+            for (let char of russianText) {
+                // If character exists in mapping, use the mapped value, otherwise keep original
+                result += russianToEnglishMap[char] || char;
+            }
+            
+            document.getElementById('resultText').value = result;
+        }
+
+        function convertToRussian() {
+            const englishText = document.getElementById('englishText').value;
+            let result = '';
+            
+            for (let char of englishText) {
+                // If character exists in mapping, use the mapped value, otherwise keep original
+                result += englishToRussianMap[char] || char;
+            }
+            
+            document.getElementById('resultText').value = result;
+        }
+    </script>
+</body>
+</html>
